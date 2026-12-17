@@ -8,8 +8,6 @@ on:
     - reopened
     - unlabeled
     - labeled
-    branches-ignore:
-    - 'release/**'
 
 permissions:
   contents: read
@@ -17,6 +15,7 @@ permissions:
 jobs:
   unambiguous-next-version:
     name: Unambiguous next version
+    if: ${{ ! startsWith(github.head_ref, 'release/') }}
     runs-on: 'ubuntu-latest'
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -46,7 +45,7 @@ jobs:
 
   contains-change-notes:
     name: Contains change notes
-    if: ${{ ! contains(github.event.pull_request.labels.*.name, 'no changelog') }}
+    if: ${{ ! startsWith(github.head_ref, 'release/') && ! contains(github.event.pull_request.labels.*.name, 'no changelog') }}
     runs-on: 'ubuntu-latest'
     permissions:
       contents: read
