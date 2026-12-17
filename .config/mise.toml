@@ -13,11 +13,16 @@ golangci-lint = '2'
 goreleaser = '2'
 lefthook = '2'
 shellcheck = '0.11'
+trivy = '0.77'
 
 [tasks.build]
+sources = ["**/*.go", "go.*", ".config/goreleaser.yaml"]
+outputs = [ "dist/**/*" ]
 run = "goreleaser build --snapshot --clean --single-target"
 
 [tasks.build-all]
+sources = ["**/*.go", "go.*", ".config/goreleaser.yaml"]
+outputs = [ "dist/**/*" ]
 run = "goreleaser build --snapshot --clean"
 
 [tasks.lint-go]
@@ -46,6 +51,13 @@ depends = ["lint-go", "check-goreleaser", "editorconfig", "check-git-history", "
 
 [tasks.test]
 run = "go test -cover ./..."
+
+[tasks.scan-binary]
+depends = ["build"]
+sources = [ "dist/**/*", ".config/trivy.yaml" ]
+outputs = { auto = true }
+env = { TRIVY_CONFIG = ".config/trivy.yaml" }
+run = "trivy rootfs dist --table-mode detailed"
 
 [tasks.prepare-release]
 depends = ["lint", "test"]

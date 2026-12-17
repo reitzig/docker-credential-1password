@@ -1,0 +1,62 @@
+name: "Security Scan"
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  schedule:
+    - cron: '15 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TRIVY_CONFIG: ".config/trivy.yaml"
+  TRIVY_QUIET: "true"
+  TRIVY_SARIF_FILE: "trivy-results.sarif"
+
+jobs:
+  scan-binary:
+    runs-on: 'ubuntu-latest'
+    env:
+      GOMODCACHE: /tmp/go-pkg-mod
+      APT_CACHE: /tmp/apt-cache
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      with:
+        fetch-depth: 0
+    - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ env.GOMODCACHE }}
+        key: ${{ runner.os }}-gopkgmod-${{ hashFiles('go.sum') }}
+        restore-keys: |
+          ${{ runner.os }}-gopkgmod-
+
+    - name: Build binary
+      run: goreleaser build --clean --snapshot --verbose --single-target
+
+    - name: Run Trivy
+      run: |
+        trivy rootfs dist \
+          --table-mode detailed
+        trivy rootfs dist \
+          --format sarif \
+          > "${TRIVY_SARIF_FILE}"
+      # TODO: fail on HIGH+ CVEs to trigger email
+
+    - name: Upload Trivy scan results to GitHub Security
+      uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4
+      if: 'always()'
+      with:
+        sarif_file: "${{ env.TRIVY_SARIF_FILE }}"
+
+    - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      if: 'always()'
+      with:
+        name: trivy_${{ github.run_id }}-${{ github.run_attempt }}
+        path: "${{ env.TRIVY_SARIF_FILE }}"
+        retention-days: 7
