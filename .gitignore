@@ -29,7 +29,7 @@ go.work.sum
 dist/
 
 # mise
-/.config/mise.local.toml
+/.config/mise.local.*
 /.config/fish
 
 # dev
