@@ -20,6 +20,8 @@ env:
 jobs:
   scan-binary:
     runs-on: 'ubuntu-latest'
+    permissions:
+      security-events: write
     env:
       GOMODCACHE: /tmp/go-pkg-mod
       APT_CACHE: /tmp/apt-cache
